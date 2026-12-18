@@ -7,6 +7,12 @@
             "options": {
                 "baseURL": "http://your_host_ip:11434/v1"
             }
+        },
+        "deepseek": {
+            "options": {
+                "apiKey": "$DEEPSEEK_API_KEY"
+            }
         }
-    }
+    },
+    "model": "deepseek/deepseek-flash"
 }
