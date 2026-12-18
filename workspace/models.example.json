@@ -8,7 +8,12 @@
             "models": [
                 {
                     "id": "model_name",
-                    "contextWindow": 32768
+                    "contextWindow": 32768,
+                    "reasoning": true,
+                    "input": [
+                        "text",
+                        "image"
+                    ]
                 }
             ]
         },
