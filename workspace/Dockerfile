@@ -10,23 +10,27 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Install Ondrej repos for Ubuntu jammy, PHP, composer and selected extensions - better selection than
 # the distro's packages
 ARG PHP_WORKSPACE_VERSION=8.3
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends gnupg \
-    && echo "deb http://ppa.launchpad.net/ondrej/php/ubuntu jammy main" > /etc/apt/sources.list.d/ondrej-php.list \
-    && apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 4F4EA0AAE5267A6C \
-    && apt-get update \
-    && apt-get -y --no-install-recommends install \
-    ca-certificates \
+# OPcache is statically built into PHP 8.5+, so the phpX.Y-opcache package exists only for < 8.5
+RUN set -eux; \
+    PACKAGES="ca-certificates \
     curl \
     unzip \
     php$PHP_WORKSPACE_VERSION-apcu \
     php$PHP_WORKSPACE_VERSION-cli \
     php$PHP_WORKSPACE_VERSION-curl \
     php$PHP_WORKSPACE_VERSION-mbstring \
-    php$PHP_WORKSPACE_VERSION-opcache \
     php$PHP_WORKSPACE_VERSION-readline \
     php$PHP_WORKSPACE_VERSION-xml \
-    php$PHP_WORKSPACE_VERSION-zip \
+    php$PHP_WORKSPACE_VERSION-zip"; \
+    if dpkg --compare-versions "$PHP_WORKSPACE_VERSION" lt 8.5; then \
+        PACKAGES="$PACKAGES php$PHP_WORKSPACE_VERSION-opcache"; \
+    fi; \
+    apt-get update \
+    && apt-get install -y --no-install-recommends gnupg \
+    && echo "deb http://ppa.launchpad.net/ondrej/php/ubuntu jammy main" > /etc/apt/sources.list.d/ondrej-php.list \
+    && apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 4F4EA0AAE5267A6C \
+    && apt-get update \
+    && apt-get -y --no-install-recommends install $PACKAGES \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /usr/share/doc/* ~/.composer
 
