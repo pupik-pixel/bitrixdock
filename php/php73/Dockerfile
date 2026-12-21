@@ -6,6 +6,14 @@ LABEL org.opencontainers.image.source="https://github.com/bitrixdock/bitrixdock"
 # т.к. пакеты для PHP 7.3 больше не доступны в ondrej/php PPA после достижения EOL.
 # Расширения устанавливаются через компиляцию из исходников.
 
+# Поддержка bullseye закончилась 31.08.2026: индекс bullseye-security истёк, в пуле
+# зеркала нет части пакетов, поэтому источники берутся из снимка Debian за последний день LTS.
+RUN printf '%s\n' \
+    'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260901T000000Z bullseye main' \
+    'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20260901T000000Z bullseye-security main' \
+    'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260901T000000Z bullseye-updates main' \
+    > /etc/apt/sources.list
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
     libfreetype6-dev \
@@ -57,6 +65,8 @@ RUN apt-get update \
     && apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /usr/share/doc/*
 
 COPY ./php.ini /usr/local/etc/php/conf.d/90-php.ini
+# Загружаем после zz-docker.conf базового образа.
+COPY ./zz-custom.conf /usr/local/etc/php-fpm.d/zzz-custom.conf
 
 # Создаем симлинки для обратной совместимости с phpdockerio/php73-fpm
 # чтобы поддержать существующие volume mounts
@@ -70,5 +80,9 @@ RUN usermod -u 1000 www-data
 RUN echo "www-data" > /etc/cron.deny && chmod 644 /etc/cron.deny
 
 WORKDIR "/var/www/bitrix"
+
+# php-fpm готов, когда принимает соединения на порту 9000
+HEALTHCHECK --interval=30s --timeout=10s --retries=10 --start-period=10s \
+    CMD php -r 'exit(@fsockopen("127.0.0.1", 9000) ? 0 : 1);'
 
 EXPOSE 9000
