@@ -60,8 +60,8 @@ RUN usermod -u 1000 www-data && groupmod -g 1000 www-data
 
 WORKDIR "/var/www/bitrix"
 
-# necessary for vscode-server
-RUN mkdir -p /var/www/.vscode-server \
+# necessary for vscode-server and agent configs (must be writable by www-data)
+RUN mkdir -p /var/www/.vscode-server /var/www/.config/opencode /var/www/.local /var/www/.pi/agent \
     && chown -R www-data:www-data /var/www
 
 # install phpmd php-cs-fixer phpcbf
@@ -100,24 +100,27 @@ RUN sed -i "s/export LANG='en_US.UTF-8'/export LANG='C.UTF-8'/g" ~/.zshrc && \
     sed -i "s/export LANGUAGE='en_US:en'//g" ~/.zshrc && \
     sed -i "s/export LC_ALL='en_US.UTF-8'//g" ~/.zshrc
 
-# install opencode (optionally)
-# RUN curl -fsSL https://opencode.ai/v2/install | bash
-# USER root
-# RUN ln -s /var/www/.opencode/bin/opencode /usr/bin/opencode
-# USER www-data
-# COPY ./opencode.json /var/www/.config/opencode/opencode.json
-
-# install pi agent (optionally)
-# RUN npm install -g --ignore-scripts @earendil-works/pi-coding-agent
-# COPY ./models.json /var/www/.pi/agent/models.json
-# COPY ./settings.json /var/www/.pi/agent/settings.json
-
 # Register autocomplete functions
 RUN sed -i \
     -e '/^plugins=/s/ zsh-autocomplete//' \
     -e '/^source .*oh-my-zsh.sh/i source "$ZSH/custom/plugins/zsh-autocomplete/zsh-autocomplete.plugin.zsh"' \
     /var/www/.zshrc \
     && printf '%s\n' 'skip_global_compinit=1' >> /var/www/.zshenv
+
+# install opencode (optionally)
+# RUN curl -fsSL https://opencode.ai/v2/install | bash
+# USER root
+# RUN ln -s /var/www/.opencode/bin/opencode /usr/bin/opencode
+# USER www-data
+# COPY --chown=www-data:www-data ./opencode.json /var/www/.config/opencode/opencode.json
+
+# install pi agent (optionally)
+# RUN npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+# COPY --chown=www-data:www-data ./models.json /var/www/.pi/agent/models.json
+# COPY --chown=www-data:www-data ./settings.json /var/www/.pi/agent/settings.json
+
+# anything created as root above must stay writable by www-data
+# RUN chown -R www-data:www-data /var/www/.config /var/www/.local /var/www/.pi
 
 COPY ./php.ini /etc/php/$PHP_WORKSPACE_VERSION/cli/conf.d/90-custom.ini
 
