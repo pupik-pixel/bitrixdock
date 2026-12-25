@@ -113,6 +113,7 @@ RUN sed -i \
 # RUN ln -s /var/www/.opencode/bin/opencode /usr/bin/opencode
 # USER www-data
 # COPY --chown=www-data:www-data ./opencode.json /var/www/.config/opencode/opencode.json
+# COPY --chown=www-data:www-data ./cli.json /var/www/.config/opencode/cli.json
 
 # install pi agent (optionally)
 # RUN npm install -g --ignore-scripts @earendil-works/pi-coding-agent
